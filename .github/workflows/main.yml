@@ -1,0 +1,42 @@
+name: Build Mac App
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        rid: [osx-arm64, osx-x64]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish
+        run: dotnet publish WinterClient.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:DebugType=none -o out
+
+      - name: Make .app bundle
+        run: |
+          APP="WinterClient.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp -R out/* "$APP/Contents/MacOS/"
+          chmod +x "$APP/Contents/MacOS/WinterClient"
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Winter Client</string>
+            <key>CFBundleDisplayName</key><string>Winter Client</string>
+            <key>CFBundleIdentifier</key><string>com.winter.client</string>
+            <key>CFBundleExecutable</key><string>WinterClient</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleVersion</key><string>1.0</string>
